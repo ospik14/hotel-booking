@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from core.db.uow import UnitOfWork
 from .schemas import (
     UserLogin,
@@ -11,7 +11,7 @@ from .schemas import (
 from .models import Role
 from core.exceptions import InvalidCredentialsError, WrongPasswordError
 from core.security import verify_password, create_token, hash_password, decode_token
-from core.config import ACCESS_TOKEN_EXPIRE_MINUTES
+from core.config import ACCESS_TOKEN_EXPIRE_MINUTES, REFRESH_TOKEN_EXPIRE_DAYS
 
 
 class UserService:
@@ -32,14 +32,28 @@ class UserService:
             'sub': str(user.id),
             'type': 'access',
         }
-        token = create_token(
+        access_token = create_token(
             token_data,
             timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
         )
+        token_data.update({'type': 'refresh'})
+        refresh_token = create_token(
+            token_data,
+            timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
+        )
+        refresh_expires_at = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+        async with self.uow as uow:
+            await uow.users.create_token(
+                {
+                'user_id': user.id,
+                'token': refresh_token,
+                'expires_at': refresh_expires_at
+                }
+            )
 
         return {
-            'access_token': token,
-            'token_type': 'bearer',
+            'access_token': access_token,
+            'refresh_token': refresh_token,
         }
 
     async def create_user(self, user_data: UserRegister):
@@ -125,3 +139,23 @@ class UserService:
             )
 
         return UserResponse.model_validate(user)
+
+    async def update_token(self, refresh_token: str):
+        token_data = await self.uow.users.get_token(refresh_token)
+
+        if not token_data or token_data.expires_at < datetime.now(timezone.utc):
+            raise InvalidCredentialsError()
+
+        token_data = {
+            'sub': str(token_data.user_id),
+            'type': 'access',
+        }
+        access_token = create_token(
+            token_data,
+            timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
+        )
+
+        return {
+            'access_token': access_token,
+            'token_type': 'bearer',
+        }

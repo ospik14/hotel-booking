@@ -31,7 +31,7 @@ async def upload_image(
 ):
     file_bytes = await file.read()
     filename = file.filename
-    return await service.upload_image(file_bytes, is_main, filename, id)
+    return await service.upload_image(file_bytes, is_main, filename, id, user)
 
 @router.get('/')
 async def get_hotels(service: hotel_service):

@@ -2,7 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, insert, update
 from sqlalchemy.exc import IntegrityError
 from core.exceptions import UserAlreadyExistsError, EmptyRequestForUpdateError
-from .models import User
+from .models import User, RefreshToken
 from .schemas import UserUpdate
 
 
@@ -52,3 +52,18 @@ class UserRepository:
         )
         result = await self.session.execute(stmt)
         return result.scalar_one()
+
+    async def get_token(self, token: str):
+        stmt = (
+            select(RefreshToken)
+            .where(RefreshToken.token == token)
+        )
+        result = await self.session.execute(stmt)
+        return result.scalar_one_or_none()
+
+    async def create_token(self, token_data: dict):
+        stmt = (
+            insert(RefreshToken)
+            .values(**token_data)
+        )
+        await self.session.execute(stmt)

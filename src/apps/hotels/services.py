@@ -19,18 +19,18 @@ class HotelService:
         file: bytes, 
         is_main_image: bool,
         filename: str, 
-        hotel_id: int
+        hotel_id: int,
+        user: CurrentUser
     ):
-        image_url = await upload_image_to_cloud(file, filename)
-
         async with self.uow as uow:
             hotel = await uow.hotels.get_by_id(hotel_id)
 
-            if not hotel:
+            if not hotel or not hotel.owner_id == user.id:
                 raise HotelNotExistsError()
             if is_main_image:
                 await uow.hotels.update_image(hotel_id)
 
+            image_url = await upload_image_to_cloud(file, filename)
             await uow.hotels.create_image(image_url, hotel_id, is_main_image)
 
         return image_url

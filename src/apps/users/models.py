@@ -1,7 +1,7 @@
 import enum
 from datetime import datetime
 from typing import TYPE_CHECKING
-from sqlalchemy import func, DateTime, String, Enum, Boolean
+from sqlalchemy import ForeignKey, func, DateTime, String, Enum, Boolean
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from core.db.session import Base
 
@@ -39,3 +39,11 @@ class User(Base):
         server_default=func.now(),
     )
     bookings: Mapped[list['Booking']] = relationship(back_populates='user')
+
+class RefreshToken(Base):
+    __tablename__="refresh_tokens"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'))
+    token: Mapped[str]
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
