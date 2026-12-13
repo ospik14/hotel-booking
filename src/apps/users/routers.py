@@ -8,6 +8,7 @@ from .schemas import (
     ChangePasswordRequest,
     Token,
 )
+from core.exceptions import InvalidCredentialsError
 
 router = APIRouter(
     prefix='/users',
@@ -71,7 +72,21 @@ async def change_password(
     await service.change_password(user, data)
 
 @router.post('/refresh')
-async def refresh(service: user_service, request: Request):
-    token = request.cookies.get('refresh_token')
+async def refresh(service: user_service, request: Request, response: Response):
+    refresh_token = request.cookies.get('refresh_token')
+    if not refresh_token:
+        raise InvalidCredentialsError()
 
-    return await service.update_token(token)
+    tokens = await service.update_token(refresh_token)
+
+    response.set_cookie(
+        key='refresh_token',
+        value=tokens.get('refresh_token'),
+        httponly=True,
+        samesite='lax'
+    )
+        
+    return {
+        'access_token': tokens.get('access_token'),
+        'token_type': 'bearer'
+    }

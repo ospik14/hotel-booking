@@ -141,7 +141,8 @@ class UserService:
         return UserResponse.model_validate(user)
 
     async def update_token(self, refresh_token: str):
-        token_data = await self.uow.users.get_token(refresh_token)
+        async with self.uow as uow:
+            token_data = await uow.users.get_token(refresh_token)
 
         if not token_data or token_data.expires_at < datetime.now(timezone.utc):
             raise InvalidCredentialsError()
@@ -154,8 +155,22 @@ class UserService:
             token_data,
             timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES),
         )
+        token_data.update({'type': 'refresh'})
+        new_refresh_token = create_token(
+            token_data,
+            timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS),
+        )
+        refresh_expires_at = datetime.now(timezone.utc) + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
+        async with self.uow as uow:
+            await uow.users.update_token(
+                token=refresh_token,
+                data={
+                    'token': new_refresh_token,
+                    'expires_at': refresh_expires_at
+                }
+            )
 
         return {
             'access_token': access_token,
-            'token_type': 'bearer',
+            'refresh_token': new_refresh_token,
         }

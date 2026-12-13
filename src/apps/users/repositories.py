@@ -67,3 +67,11 @@ class UserRepository:
             .values(**token_data)
         )
         await self.session.execute(stmt)
+
+    async def update_token(self, token: str, data: dict):
+        stmt = (
+            update(RefreshToken)
+            .where(RefreshToken.token == token)
+            .values(**data)
+        )
+        await self.session.execute(stmt)
