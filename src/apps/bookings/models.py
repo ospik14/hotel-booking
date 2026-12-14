@@ -16,6 +16,7 @@ class BookingStatus(enum.Enum):
     CONFIRMED = 'CONFIRMED'
     CANCELLED = 'CANCELLED'
     COMPLETED = 'COMPLETED'
+    PENDING_PAYMENT = 'PENDING_PAYMENT'
 
 
 class Booking(Base):
