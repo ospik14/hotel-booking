@@ -1,7 +1,10 @@
+import uuid
+from datetime import datetime, timezone, timedelta
 from core.db.uow import UnitOfWork
 from apps.users.schemas import CurrentUser
 from core.exceptions import BookingNotFoundError, InvalidBookingStatusError
 from apps.bookings.models import BookingStatus
+from .models import PaymentStatus
 
 class PaymentService:
     def __init__(self, uow: UnitOfWork):
@@ -16,3 +19,24 @@ class PaymentService:
 
         if booking.status == BookingStatus.PENDING_PAYMENT:
             raise InvalidBookingStatusError()
+
+        async with self.uow as uow:
+            payment = await uow.payments.get_by_booking_id(booking_id)
+
+        if payment:
+            return payment.checkout_url
+
+        total_price = booking.total_price * 100
+
+        async with self.uow as uow:
+            await uow.payments.create_payment(
+                {
+                    'public_id': uuid.uuid5(),
+                    'user_id': user.id,
+                    'booking_id': booking_id,
+                    'amount': total_price,
+                    'expires_at': datetime.now(timezone.utc) + timedelta(minutes=10),
+                    'status': PaymentStatus.PENDING,     
+                }
+            )
+        

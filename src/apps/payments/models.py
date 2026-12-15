@@ -1,6 +1,7 @@
 import enum
+from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy import Enum, ForeignKey, String, BigInteger
+from sqlalchemy import DateTime, Enum, ForeignKey, String, BigInteger
 from core.db.session import Base
 
 class PaymentStatus(enum.Enum):
@@ -15,8 +16,9 @@ class Payment(Base):
     id: Mapped[int] = mapped_column(unique=True)
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id'))
     booking_id: Mapped[int] = mapped_column(ForeignKey('bookings.id'))
-    external_id: Mapped[int] = mapped_column(unique=True)
+    external_id: Mapped[int | None] = mapped_column(unique=True, nullable=True)
     amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     status: Mapped[PaymentStatus] = mapped_column(
             Enum(
                 PaymentStatus,
@@ -26,5 +28,5 @@ class Payment(Base):
             ),
             nullable=False,
         )
-    checkout_url: Mapped[str] 
+    checkout_url: Mapped[str | None] = mapped_column(unique=True, nullable=True) 
     
