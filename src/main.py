@@ -7,10 +7,12 @@ from apps.bookings.routers import router as booking_router
 from apps.users.routers import router as user_router
 from apps.hotels.routers import router as hotel_router
 from core.exc_handlers import setup_exception_handlers
+from core.http import lifespan
 
 app = FastAPI(
     title='Hotel Booking API',
     version='1.0.0',
+    lifespan=lifespan
 )
 
 allowed_origins = os.getenv(
