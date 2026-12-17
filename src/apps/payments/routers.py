@@ -12,6 +12,8 @@ async def pay(
     service: payment_service, 
     booking_id: int, 
     user: current_user,
-    mono: monobank_client
 ):
-    return
+    return await service.create_payment(
+        booking_id,
+        user
+    )

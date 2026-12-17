@@ -22,7 +22,7 @@ class MonobankClient:
         self,
         amount: int,
         reference: str,
-        web_hook_url: str
+       # web_hook_url: str
     ):
         response = await self.client.post(
             f"{self.BASE_URL}/api/merchant/invoice/create",
@@ -33,7 +33,7 @@ class MonobankClient:
                 "merchantPaymInfo": {
                     "reference": reference
                 },
-                "webHookUrl": web_hook_url
+                #"webHookUrl": web_hook_url
             }
         )
 

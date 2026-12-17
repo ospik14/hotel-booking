@@ -1,4 +1,5 @@
 import enum
+import uuid
 from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy import DateTime, Enum, ForeignKey, String, BigInteger
@@ -13,7 +14,11 @@ class Payment(Base):
     __tablename__='payments'
     
     public_id: Mapped[int] = mapped_column(primary_key=True)
-    id: Mapped[int] = mapped_column(unique=True)
+    id: Mapped[uuid.UUID] = mapped_column(
+        unique=True,
+        index=True,
+        default=uuid.uuid4
+    )
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id'))
     booking_id: Mapped[int] = mapped_column(ForeignKey('bookings.id'))
     external_id: Mapped[int | None] = mapped_column(unique=True, nullable=True)

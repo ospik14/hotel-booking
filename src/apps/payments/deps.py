@@ -7,12 +7,6 @@ from .services import PaymentService
 from core.global_deps import get_uow
 from core.db.uow import UnitOfWork
 
-def get_payment_service(
-    uow: Annotated[UnitOfWork, Depends(get_uow)]
-) -> PaymentService:
-    return PaymentService(uow=uow)
-
-payment_service = Annotated[PaymentService, Depends(get_payment_service)]
 
 def get_http_client(request: Request):
     return request.state.http_client
@@ -25,4 +19,13 @@ def get_monobank_client(
         token=MONOBANK_TOKEN
     )
 
-monobank_client = Annotated[MonobankClient, Depends(get_monobank_client)]
+def get_payment_service(
+    uow: Annotated[UnitOfWork, Depends(get_uow)],
+    mono_client: Annotated[MonobankClient, Depends(get_monobank_client)]
+) -> PaymentService:
+    return PaymentService(
+        uow=uow, 
+        mono_client=mono_client
+    )
+
+payment_service = Annotated[PaymentService, Depends(get_payment_service)]
