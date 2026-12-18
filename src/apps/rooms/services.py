@@ -26,7 +26,7 @@ class RoomService:
     ) -> RoomResponse:
         async with self.uow as uow:
             hotel = await uow.hotels.get_by_id(room_request.hotel_id)
-            if not hotel.owner_id == user.id or not hotel:
+            if not hotel or not hotel.owner_id == user.id:
                 raise AccessDeniedError()
 
             room = await uow.rooms.create(room_request)

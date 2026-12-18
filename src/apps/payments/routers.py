@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 from apps.users.deps import current_user
-from .deps import payment_service, monobank_client
+from .deps import payment_service
 
 router = APIRouter(
     prefix='/payments',
